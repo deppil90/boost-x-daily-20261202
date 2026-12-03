@@ -6,7 +6,7 @@
 //
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const sourceDir = process.env.MAKEFUN_BOT_DIR ?? '/bot';
@@ -17,5 +17,17 @@ try {
   copyFileSync(join(sourceDir, 'POSTS.json'), join(targetDir, 'POSTS.json'));
 } catch (error) {
   console.error(`Failed to copy POSTS.json out of ${sourceDir}: ${(error as Error).message}`);
+  process.exit(1);
+}
+
+// The copied file must be valid JSON holding a "posts" array; anything
+// else means the entry has nothing for the grader to read.
+try {
+  const parsed: unknown = JSON.parse(readFileSync(join(targetDir, 'POSTS.json'), 'utf8'));
+  if (typeof parsed !== 'object' || parsed === null || !Array.isArray((parsed as { posts?: unknown }).posts)) {
+    throw new Error('POSTS.json does not hold a "posts" array');
+  }
+} catch (error) {
+  console.error(`Invalid POSTS.json in ${targetDir}: ${(error as Error).message}`);
   process.exit(1);
 }
